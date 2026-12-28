@@ -1,0 +1,39 @@
+# Entorno
+.env
+*.env.local
+
+# Backend
+backend/target/
+backend/.mvn/
+backend/*.iml
+backend/.idea/
+backend/.metadata/
+backend/.classpath
+backend/.project
+backend/.settings/
+*.class
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/npm-debug.log*
+
+# Configuracion local de asistentes/IDE
+.opencode/
+
+# IDE / sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Certificados locales (solo pruebas)
+certs/
+
+# Respaldos de base de datos
+backups/
+
+# Logs
+*.log

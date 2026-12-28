@@ -1,0 +1,60 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ferrek27
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3307/ferrek27?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:ferrek27_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:ferrek27_pass}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-ms: ${JWT_EXPIRATION:900000}
+    refresh-expiration-days: ${REFRESH_EXPIRATION_DAYS:7}
+    refresh-cookie-secure: ${REFRESH_COOKIE_SECURE:false}
+  security:
+    # En una instalacion nueva el administrador debe cambiar la contrasena
+    # inicial en su primer acceso. Ponlo en false para desactivarlo.
+    forzar-cambio-inicial: ${FORZAR_CAMBIO_INICIAL:true}
+  admin:
+    nombre: ${ADMIN_NOMBRE:Administrador FerreK27}
+    correo: ${ADMIN_CORREO:admin@ferrek27.com}
+    usuario: ${ADMIN_USUARIO:admin}
+    contrasena: ${ADMIN_PASSWORD}
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  # Zona horaria del negocio. Las fechas se guardan en UTC y se agrupan y
+  # muestran en esta zona para que las ventas nocturnas caigan en el dia real.
+  zona-horaria: ${APP_ZONA_HORARIA:America/Bogota}
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+    path: /swagger-ui.html
+
+logging:
+  level:
+    org.springframework.security: WARN
