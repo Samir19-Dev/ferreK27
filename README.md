@@ -1,10 +1,48 @@
 # FerreK27
 
-Sistema web de **inventario y punto de venta para ferreteria**, dividido en tres partes:
+[![Java 17](https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://www.oracle.com/java/)
+[![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot-3.5-6DB33F?style=flat-square&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![React 18](https://img.shields.io/badge/React-18-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![Vite 7](https://img.shields.io/badge/Vite-7-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![MySQL 8](https://img.shields.io/badge/MySQL-8-4479A1?style=flat-square&logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![Docker Compose](https://img.shields.io/badge/Docker_Compose-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![JWT](https://img.shields.io/badge/Auth-JWT_%2B_refresh_rotativo-000000?style=flat-square&logo=jsonwebtokens&logoColor=white)](#seguridad)
+[![Pruebas](https://img.shields.io/badge/Pruebas-19_JUnit_5-25A162?style=flat-square&logo=junit5&logoColor=white)](#pruebas)
 
-- **Backend:** API REST con Java 17 + Spring Boot 3, Spring Security + JWT, JPA/Hibernate, Flyway y MySQL 8.
-- **Frontend:** React 18 + Vite, React Router, Axios y Tailwind CSS.
-- **Infraestructura:** Docker + Docker Compose para base de datos, backend y frontend.
+Sistema web de **inventario y punto de venta para ferreteria** pensado para operar un negocio real: punto de venta agil, control de stock por kardex, compras, devoluciones, reportes exportables y seguridad por roles. Todo el stack se levanta en local con un solo comando usando Docker Compose.
+
+- **Backend:** API REST con Java 17 + Spring Boot 3.5, Spring Security + JWT (access token corto y refresh rotativo en cookie `HttpOnly`), JPA/Hibernate, Flyway y MySQL 8.
+- **Frontend:** SPA con React 18 + Vite 7, React Router 7, Axios y Tailwind CSS.
+- **Infraestructura:** Docker + Docker Compose para base de datos, backend y frontend, con HTTPS opcional y respaldos automatizados.
+
+| Demo local | Documentacion |
+|---|---|
+| [Como ejecutarlo](#demo-local-con-docker) | [API REST](#api-rest) · [Base de datos](#base-de-datos) · [Seguridad](#seguridad) |
+
+---
+
+## Capturas
+
+| Login | Dashboard |
+|---|---|
+| ![Pantalla de inicio de sesion](docs/screenshots/login.png) | ![Dashboard con ventas, ganancias y alertas de stock](docs/screenshots/dashboard.png) |
+
+| Punto de venta (empleado) | Reportes (admin) |
+|---|---|
+| ![Punto de venta con carrito y calculo de cambio](docs/screenshots/punto-venta.png) | ![Reportes con indicadores de ventas, ganancias e inventario](docs/screenshots/reportes.png) |
+
+> Capturas tomadas de la aplicacion local con datos de demostracion.
+
+---
+
+## Aspectos destacados
+
+- **Punto de venta completo:** busqueda por codigo, codigo de barras o nombre, carrito con control de stock, cuatro metodos de pago (efectivo, tarjeta, transferencia y mixto), calculo de cambio y comprobante en PDF.
+- **Inventario confiable:** el stock solo cambia con movimientos registrados (ventas, compras, devoluciones y ajustes) y cada producto tiene su kardex; se bloquean ventas sin stock y ediciones que intenten alterar existencias por fuera del kardex.
+- **Seguridad por diseno:** JWT de corta duracion, refresh rotativo con deteccion de reuso, bloqueo por intentos fallidos, cambio de contrasena obligatorio en el primer acceso, autorizacion por `@PreAuthorize` y auditoria de acciones criticas.
+- **Reportes y exportacion:** ventas por dia, mes y empleado, productos mas vendidos, inventario, stock bajo, ganancias y compras, exportables a CSV, Excel y PDF.
+- **Listo para contenedores:** `docker compose up -d --build` levanta MySQL, backend y frontend; incluye healthchecks, backend sin privilegios con sistema de archivos de solo lectura, HTTPS con Nginx y scripts de respaldo.
+- **Calidad:** 19 pruebas automatizadas (JUnit 5, Mockito e integracion con MockMvc) cubriendo seguridad, ventas, productos, reportes y sesiones.
 
 ---
 
@@ -49,6 +87,26 @@ Sistema web de **inventario y punto de venta para ferreteria**, dividido en tres
 
 ---
 
+## Arquitectura
+
+```mermaid
+flowchart LR
+    U[Usuario<br/>ADMIN o EMPLEADO] -->|HTTP / HTTPS| N[Nginx<br/>SPA React 18 + Vite]
+    N -->|proxy /api| B[Spring Boot 3.5<br/>API REST + Spring Security]
+    B -->|JPA / Hibernate| M[(MySQL 8<br/>migraciones Flyway)]
+    B --> E[Comprobantes PDF<br/>Reportes CSV, Excel y PDF]
+```
+
+| Capa | Responsabilidad |
+|---|---|
+| **Frontend (`frontend/`)** | SPA con rutas protegidas por rol, contexto de autenticacion, interceptor Axios que renueva el access token y reintenta la peticion, graficas con Recharts y vistas de administracion y punto de venta. |
+| **Backend (`backend/`)** | API REST organizada por dominio (`auth`, `producto`, `venta`, `inventario`, `reporte`, ...). Controladores delgados, servicios transaccionales, repositorios Spring Data y mapeo a DTO. |
+| **Seguridad** | Filtro JWT, `@PreAuthorize` por endpoint, BCrypt para contrasenas, refresh tokens hasheados en base de datos y cookie `HttpOnly` + `SameSite=Strict`. |
+| **Datos** | MySQL 8 con migraciones versionadas con Flyway (`V1`–`V5`), llaves foraneas, indices y restricciones de unicidad. |
+| **Infraestructura** | Docker Compose con healthchecks, Nginx como proxy inverso y servidor de estaticos, override HTTPS con TLS/HSTS, pruebas de humo y respaldo de la base de datos. |
+
+---
+
 ## Estructura
 
 ```text
@@ -72,7 +130,8 @@ ferreK27/
 │   │   └── venta/
 │   ├── src/main/resources/
 │   │   ├── application.yml
-│   │   └── db/migration/V1__init.sql
+│   │   └── db/migration/    # V1 a V5 (Flyway)
+│   ├── src/test/            # pruebas JUnit 5 + Mockito + integracion
 │   ├── Dockerfile
 │   └── pom.xml
 ├── frontend/
@@ -88,6 +147,9 @@ ferreK27/
 │   ├── nginx.conf           # HTTP local
 │   ├── nginx-https.conf     # TLS + HSTS (produccion)
 │   └── package.json
+├── docs/
+│   ├── AUDITORIA_SEGURIDAD_2026-11-23.md
+│   └── screenshots/          # capturas para el README
 ├── scripts/
 │   ├── backup-mysql.ps1
 │   └── generate-self-signed-cert.ps1
@@ -107,11 +169,15 @@ ferreK27/
 
 ---
 
-## Inicio rapido con Docker
+## Demo local con Docker
 
-1. Copiar las variables de entorno:
+No hay una demo publica desplegada: el proyecto se ejecuta completo en tu equipo con Docker Compose (las [capturas](#capturas) muestran la aplicacion en funcionamiento con datos de demostracion).
+
+1. Clonar el repositorio y copiar las variables de entorno:
 
    ```bash
+   git clone https://github.com/Samir19-Dev/ferreK27.git
+   cd ferreK27
    cp .env.example .env
    ```
 
